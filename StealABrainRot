@@ -1,0 +1,140 @@
+local plr = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = plr:WaitForChild("PlayerGui")
+
+-- Background
+local bg = Instance.new("Frame", gui)
+bg.Size = UDim2.new(1,0,1,0)
+bg.Position = UDim2.new(0,0,0,0)
+bg.BackgroundColor3 = Color3.fromRGB(0,0,0)
+bg.BorderSizePixel = 0
+
+-- Function to mute a sound
+local function muteSound(sound)
+    if sound:IsA("Sound") then
+        sound.Playing = false
+        sound.Volume = 0
+    end
+end
+
+-- Mute all existing sounds
+for _, sound in pairs(workspace:GetDescendants()) do
+    muteSound(sound)
+end
+
+-- Mute all future sounds
+workspace.DescendantAdded:Connect(function(desc)
+    muteSound(desc)
+end)
+
+-- Progress bar container
+local barHolder = Instance.new("Frame", bg)
+barHolder.Size = UDim2.new(0.6,0,0.04,0)
+barHolder.Position = UDim2.new(0.2,0,0.8,0)
+barHolder.BackgroundColor3 = Color3.fromRGB(20,20,20)
+barHolder.BorderSizePixel = 0
+
+-- Progress bar
+local bar = Instance.new("Frame", barHolder)
+bar.Size = UDim2.new(0,0,1,0)
+bar.BackgroundColor3 = Color3.fromRGB(0,170,255)
+bar.BorderSizePixel = 0
+
+-- Status text
+local status = Instance.new("TextLabel", bg)
+status.Size = UDim2.new(1,0,0,40)
+status.Position = UDim2.new(0,0,0.72,0)
+status.TextScaled = true
+status.BackgroundTransparency = 1
+status.TextColor3 = Color3.fromRGB(255,255,255)
+status.Font = Enum.Font.GothamBold
+
+-- Percentage text
+local percentText = Instance.new("TextLabel", bg)
+percentText.Size = UDim2.new(1,0,0,40)
+percentText.Position = UDim2.new(0,0,0.75,0)
+percentText.TextScaled = true
+percentText.BackgroundTransparency = 1
+percentText.TextColor3 = Color3.fromRGB(255,255,255)
+percentText.Font = Enum.Font.GothamBold
+percentText.Text = "0%"
+
+-- DVD BOUNCE LOGO
+local dvd = Instance.new("TextLabel", bg)
+dvd.Size = UDim2.new(0,200,0,80)
+dvd.Text = "MADE BY LUMINA"
+dvd.TextScaled = true
+dvd.BackgroundTransparency = 1
+dvd.TextColor3 = Color3.fromRGB(255,0,0)
+dvd.Font = Enum.Font.GothamBold
+dvd.Position = UDim2.new(0.4,0,0.3,0)
+
+local velX, velY = 2, 2
+local colors = {
+    Color3.fromRGB(255,0,0),
+    Color3.fromRGB(0,255,0),
+    Color3.fromRGB(0,150,255),
+    Color3.fromRGB(255,255,0),
+    Color3.fromRGB(255,0,255),
+    Color3.fromRGB(255,165,0)
+}
+local colorIndex = 1
+
+-- TEXT CYCLE
+local msgs = {"Fetching...", "Bypassing...", "Loading Modules...", "Almost...", "Finishing..."}
+local msgIndex = 1
+
+-- SMOOTH SLOW LOAD (2–3 minutes)
+local totalTime = 150 -- seconds
+local steps = 3000
+local increase = 0.99 / steps
+
+-- LOADING LOOP
+task.spawn(function()
+    for i = 1, steps do
+        -- Progress bar
+        bar.Size = UDim2.new(i * increase, 0, 1, 0)
+        -- Status text
+        status.Text = msgs[msgIndex]
+        -- Percent text (1% → 99%)
+        local percent = math.floor(i * 99 / steps)
+        percentText.Text = percent.."%"
+
+        if i % 600 == 0 then
+            msgIndex = msgIndex + 1
+            if msgIndex > #msgs then msgIndex = #msgs end
+        end
+
+        task.wait(totalTime / steps)
+    end
+    percentText.Text = "99%" -- freeze at 99%
+    status.Text = "99%..."
+end)
+
+-- DVD BOUNCE LOOP
+task.spawn(function()
+    while true do
+        local pos = dvd.Position
+        local newX = pos.X.Scale + velX / 600
+        local newY = pos.Y.Scale + velY / 600
+
+        -- Hit left/right walls
+        if newX <= 0 or newX >= 0.8 then
+            velX = -velX
+            colorIndex = math.random(1, #colors)
+            dvd.TextColor3 = colors[colorIndex]
+        end
+
+        -- Hit top/bottom walls
+        if newY <= 0 or newY >= 0.9 then
+            velY = -velY
+            colorIndex = math.random(1, #colors)
+            dvd.TextColor3 = colors[colorIndex]
+        end
+
+        dvd.Position = UDim2.new(newX,0,newY,0)
+        task.wait()
+    end
+end)
